@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Si legge e si scrive solo conoscendo l'indirizzo segreto del diario (43 caratteri casuali).
+    // L'elenco dei diari non è consultabile da nessuno.
+    match /diari/{diario}/voci/{voce} {
+      function indirizzoValido() { return diario.matches('^[A-Za-z0-9_-]{43}$'); }
+      allow read, delete: if indirizzoValido();
+      allow create, update: if indirizzoValido()
+        && voce.size() <= 40
+        && request.resource.data.keys().hasOnly(['c', 's'])
+        && request.resource.data.c is string
+        && request.resource.data.c.size() < 20000
+        && request.resource.data.s == request.time;
+    }
+  }
+}
